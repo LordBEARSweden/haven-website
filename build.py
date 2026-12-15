@@ -174,11 +174,6 @@ def collect_blog_articles():
                 f"Missing publication date: {source.name}"
             )
 
-        if not parser.image_src:
-            raise ValueError(
-                f"Missing article image: {source.name}"
-            )
-
         articles.append({
             "title": metadata["title"].removesuffix(
                 f" | {SITE_NAME}"
@@ -188,8 +183,7 @@ def collect_blog_articles():
                 or metadata["description"]
             ),
             "date": date.fromisoformat(parser.date_published),
-            "image": parser.image_src,
-            "url": f"{{{{root}}}}blog/{source.name}",
+            "url": f"{{{{root}}}}journal/{source.name}",
         })
 
     articles.sort(
@@ -221,12 +215,7 @@ def render_blog_sections():
       <a class="v2-blog-feature"
          href="{escape(latest["url"], quote=True)}"
          aria-label="Läs: {escape(latest["title"], quote=True)}">
-        <div class="v2-blog-feature-visual" aria-hidden="true">
-          <img class="v2-blog-feature-image"
-               src="{escape(latest["image"], quote=True)}"
-               alt="" decoding="async">
-          <span class="v2-blog-art-word">HAVEN JOURNAL</span>
-        </div>
+        <span class="v2-blog-art-word" aria-hidden="true">HAVEN JOURNAL</span>
         <div class="v2-blog-feature-copy">
           <span class="v2-blog-overline">SENASTE ARTIKELN
             <span aria-hidden="true">/</span>
@@ -391,10 +380,15 @@ def append_structured_data(document, title, description, canonical_url, relative
 
 def build_page(source, partials, layout):
     relative = source.relative_to(PAGES)
-    destination = ROOT / relative
+    public_relative = (
+        Path("journal", *relative.parts[1:])
+        if relative.parts[0] == "blog"
+        else relative
+    )
+    destination = ROOT / public_relative
 
     # Canonical URLs use the public domain and preserve nested page paths.
-    url_path = relative.as_posix()
+    url_path = public_relative.as_posix()
     if relative.name == "index.html":
         url_path = url_path[:-len("index.html")]
     canonical_url = f"{SITE_URL}/{quote(url_path)}"
@@ -562,6 +556,28 @@ def build_page(source, partials, layout):
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(result, encoding="utf-8")
+
+    # Keep previously shared /blog/ links working after the move to /journal/.
+    if relative.parts[0] == "blog":
+        old_destination = ROOT / relative
+        redirect_url = f"../journal/{'' if relative.name == 'index.html' else quote(relative.name)}"
+        redirect_html = (
+            '<!DOCTYPE html>\n'
+            '<html lang="sv">\n'
+            '<head>\n'
+            '  <meta charset="utf-8">\n'
+            '  <meta name="robots" content="noindex">\n'
+            f'  <meta http-equiv="refresh" content="0; url={escape(redirect_url, quote=True)}">\n'
+            f'  <link rel="canonical" href="{escape(canonical_url, quote=True)}">\n'
+            '  <title>Haven Journal | Haven Nordic Health</title>\n'
+            '</head>\n'
+            '<body>\n'
+            f'  <p>Sidan har flyttat till <a href="{escape(redirect_url, quote=True)}">Haven Journal</a>.</p>\n'
+            '</body>\n'
+            '</html>\n'
+        )
+        old_destination.parent.mkdir(parents=True, exist_ok=True)
+        old_destination.write_text(redirect_html, encoding="utf-8")
 
     return destination
 
