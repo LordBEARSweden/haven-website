@@ -321,6 +321,38 @@ body.website-v2 .v2-current-item:nth-child(2n) {
   border-right: 0;
 }
 
+/* Tillfälligt: Jul och nyår 2026–2027 */
+body.website-v2 .v2-current-grid > .v2-current-holiday {
+  grid-column: 1 / -1;
+  border-right: 0;
+}
+
+body.website-v2 .v2-current-holiday-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 72px);
+}
+
+/* Korrigera kantlinjer för de ordinarie korten. */
+@media (min-width: 801px) {
+  body.website-v2 .v2-current-grid > .v2-current-item:nth-child(even) {
+    border-right: 1px solid rgba(201,163,108,.32);
+  }
+
+  body.website-v2 .v2-current-grid > .v2-current-item:nth-child(odd) {
+    border-right: 0;
+  }
+}
+
+/* Mobil: informationen staplas vertikalt. */
+@media (max-width: 800px) {
+  body.website-v2 .v2-current-holiday-content {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+
 body.website-v2 .v2-current-item h3 {
   color: var(--v2-gold-light);
   margin-bottom: 9px;
