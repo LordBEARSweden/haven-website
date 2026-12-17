@@ -126,3 +126,40 @@ body.website-v2 .v2-contact-business-list dd {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+
+/* Tillfälliga öppettider: Jul och nyår 2026–2027 */
+body.website-v2 .v2-contact-holiday {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 2px solid #aa8961;
+}
+
+body.website-v2 .v2-contact-holiday h4 {
+  margin: 0 0 14px;
+  color: #3a2a1e;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+body.website-v2 .v2-contact-hours .v2-contact-holiday dl > div {
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 0;
+}
+
+body.website-v2 .v2-contact-holiday dd {
+  text-align: left;
+  white-space: normal;
+}
+
+body.website-v2 .v2-contact-holiday p {
+  margin-top: 16px;
+  color: #53483d;
+  font-size: .94rem;
+  line-height: 1.7;
+}
+
+body.website-v2 .v2-contact-holiday p strong {
+  color: #30251a;
+}
