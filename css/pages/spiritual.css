@@ -19,7 +19,7 @@ body.website-v2 .v2-spiritual-hero.v2-section {
 }
 body.website-v2 .v2-spiritual-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(52px, 8vw, 130px);
   align-items: center;
 }
