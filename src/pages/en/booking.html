@@ -1,0 +1,81 @@
+<!-- HAVEN_PAGE
+title: Book a Session | Haven Nordic Health
+description: Book a conversation with Haven Nordic Health. Explore available times and book easily through Koalendar.
+nav: bokatid
+styles: css/pages/booking.css
+-->
+
+<!-- Booking page 2.0: the page has its own inline calendar.
+     The global floating widget is removed via src/partials/booking-widget.html. -->
+<div class="v2-booking-page">
+
+  <section class="v2-booking-hero v2-section" aria-labelledby="booking-title">
+    <div class="v2-booking-hero-inner">
+      <div class="v2-booking-hero-main">
+        <p class="v2-kicker">BOOK A SESSION AT HAVEN</p>
+        <h1 id="booking-title">Time for<br><em>what matters to you.</em></h1>
+        <span class="v2-booking-accent" aria-hidden="true"></span>
+        <p class="v2-booking-hero-lead">Here you can book a conversation with Haven Nordic Health. Choose an available time in the calendar and take the next step at your own pace.</p>
+        <a class="v2-booking-jump" href="#bokningskalender">Go to the calendar <span aria-hidden="true">↘</span></a>
+      </div>
+      <aside class="v2-booking-hero-aside" aria-label="Before you book">
+        <span class="v2-booking-aside-label">A SIMPLE FIRST STEP</span>
+        <p>You don't need to have everything figured out before you book.</p>
+        <span class="v2-booking-aside-rule" aria-hidden="true"></span>
+        <span class="v2-booking-aside-foot">TIME · PRESENCE · SPACE</span>
+      </aside>
+    </div>
+  </section>
+
+  <section class="v2-booking-calendar-section v2-section" id="bokningskalender" aria-labelledby="booking-calendar-title">
+    <div class="v2-booking-shell">
+      <div class="v2-booking-heading">
+        <p class="v2-kicker">YOUR BOOKING</p>
+        <h2 id="booking-calendar-title">Find a time that suits you.</h2>
+        <p>Explore available times and complete your booking in the calendar below. Bookings are handled through Koalendar.</p>
+      </div>
+
+      <div class="v2-booking-calendar-panel">
+        <div class="v2-booking-panel-header" aria-hidden="true">
+          <span>HAVEN NORDIC HEALTH</span>
+          <span class="v2-booking-panel-dot"></span>
+          <span>BOOKING CALENDAR</span>
+        </div>
+        <!-- Koalendar uses this element as the target for its embedded calendar. -->
+        <div id="inline-widget-haven-nordic-health-3" class="v2-booking-calendar" aria-label="Booking calendar powered by Koalendar"></div>
+      </div>
+
+      <p class="v2-booking-fallback">Can't see the calendar? <a href="https://koalendar.com/e/haven-nordic-health-3" target="_blank" rel="noopener noreferrer">Open the booking page in a new window <span aria-hidden="true">↗</span></a></p>
+    </div>
+  </section>
+
+  <section class="v2-booking-more v2-section" aria-labelledby="booking-more-title">
+    <div class="v2-booking-more-inner">
+      <div>
+        <p class="v2-kicker">WANT TO KNOW MORE FIRST?</p>
+        <h2 id="booking-more-title">Find the right kind of conversation.</h2>
+        <p>Learn more about our two services and choose the one that best fits your needs. You're also welcome to get in touch if you have any questions.</p>
+      </div>
+      <div class="v2-booking-more-links">
+        <a href="{{root}}en/coaching.html"><span>Coaching</span><span aria-hidden="true">↗</span></a>
+        <a href="{{root}}en/supportive-conversations.html"><span>Supportive Conversations</span><span aria-hidden="true">↗</span></a>
+        <a href="{{root}}en/contact.html"><span>Contact Haven</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Existing official Koalendar code: loaded only on the booking page. -->
+<script>
+  window.Koalendar = window.Koalendar || function () {
+    (Koalendar.props = Koalendar.props || []).push(arguments);
+  };
+</script>
+<script async src="https://koalendar.com/assets/widget.js"></script>
+<script>
+  Koalendar('inline', {
+    url: 'https://koalendar.com/e/haven-nordic-health-3',
+    selector: '#inline-widget-haven-nordic-health-3'
+  });
+</script>

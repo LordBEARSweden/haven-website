@@ -52,6 +52,7 @@ body.website-v2 .v2-brand-name small {
 
 body.website-v2 .v2-main-navigation {
   display: flex;
+  margin-left: auto;
   align-items: center;
   gap: clamp(16px,1.65vw,27px);
   font-size: .87rem;
@@ -132,6 +133,42 @@ body.website-v2 .v2-main-navigation>.v2-nav-book:hover {
 
 body.website-v2 .v2-menu-toggle {
   display: none;
+}
+
+
+/* Language switcher – SV / EN */
+body.website-v2 .v2-language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding-left: 16px;
+  border-left: 1px solid rgba(201, 163, 108, .38);
+  font-size: .79rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+body.website-v2 .v2-language-switch a {
+  color: var(--v2-ivory);
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+body.website-v2 .v2-language-switch a:hover,
+body.website-v2 .v2-language-switch a:focus-visible {
+  color: var(--v2-gold-light);
+}
+
+body.website-v2 .v2-language-switch [aria-current="page"] {
+  color: var(--v2-gold-light);
+  font-weight: 700;
+}
+
+body.website-v2 .v2-language-switch [aria-hidden="true"] {
+  color: rgba(247, 236, 213, .4);
 }
 
 body.website-v2 .v2-actions {

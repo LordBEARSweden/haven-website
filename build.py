@@ -154,11 +154,16 @@ def article_media(source_text, canonical_url, root_prefix):
 
 
 
-def collect_blog_articles():
-    """Read and sort blog articles by publication date."""
+def collect_blog_articles(language="sv"):
+    """Read and sort articles from the selected language's blog folder."""
+    if language not in ("sv", "en"):
+        raise ValueError(f"Unsupported blog language: {language}")
+
+    blog_path = Path("en/blog") if language == "en" else Path("blog")
+    public_path = Path("en/journal") if language == "en" else Path("journal")
     articles = []
 
-    for source in (PAGES / "blog").glob("*.html"):
+    for source in (PAGES / blog_path).glob("*.html"):
         if source.name == "index.html":
             continue
 
@@ -183,7 +188,7 @@ def collect_blog_articles():
                 or metadata["description"]
             ),
             "date": date.fromisoformat(parser.date_published),
-            "url": f"{{{{root}}}}journal/{source.name}",
+            "url": f"{{{{root}}}}{public_path.as_posix()}/{source.name}",
         })
 
     articles.sort(
@@ -193,18 +198,33 @@ def collect_blog_articles():
 
     return articles
 
-def render_blog_sections():
-    """Generate featured article and archive cards."""
-    articles = collect_blog_articles()
+def render_blog_sections(language="sv"):
+    """Generate featured article and archive cards in the selected language."""
+    articles = collect_blog_articles(language)
 
     if not articles:
-        raise ValueError("No blog articles found.")
+        raise ValueError(f"No blog articles found for language: {language}.")
 
-    months = (
-        "januari", "februari", "mars", "april",
-        "maj", "juni", "juli", "augusti",
-        "september", "oktober", "november", "december"
-    )
+    if language == "en":
+        months = (
+            "January", "February", "March", "April",
+            "May", "June", "July", "August",
+            "September", "October", "November", "December"
+        )
+        read_label = "Read:"
+        latest_label = "LATEST ARTICLE"
+        read_article_label = "Read article"
+        read_more_label = "Read more"
+    else:
+        months = (
+            "januari", "februari", "mars", "april",
+            "maj", "juni", "juli", "augusti",
+            "september", "oktober", "november", "december"
+        )
+        read_label = "Läs:"
+        latest_label = "SENASTE ARTIKELN"
+        read_article_label = "Läs artikeln"
+        read_more_label = "Läs mer"
 
     def format_date(value):
         return f"{value.day} {months[value.month - 1]} {value.year}"
@@ -214,16 +234,16 @@ def render_blog_sections():
     feature = f'''
       <a class="v2-blog-feature"
          href="{escape(latest["url"], quote=True)}"
-         aria-label="Läs: {escape(latest["title"], quote=True)}">
+         aria-label="{read_label} {escape(latest["title"], quote=True)}">
         <span class="v2-blog-art-word" aria-hidden="true">HAVEN JOURNAL</span>
         <div class="v2-blog-feature-copy">
-          <span class="v2-blog-overline">SENASTE ARTIKELN
+          <span class="v2-blog-overline">{latest_label}
             <span aria-hidden="true">/</span>
             <time datetime="{latest["date"].isoformat()}">{format_date(latest["date"])}</time>
           </span>
           <h2>{escape(latest["title"])}</h2>
           <p>{escape(latest["description"])}</p>
-          <span class="v2-blog-read">Läs artikeln <span aria-hidden="true">↗</span></span>
+          <span class="v2-blog-read">{read_article_label} <span aria-hidden="true">↗</span></span>
         </div>
       </a>'''
 
@@ -233,26 +253,26 @@ def render_blog_sections():
         cards.append(f'''
         <a class="v2-blog-card"
            href="{escape(article["url"], quote=True)}"
-           aria-label="Läs: {escape(article["title"], quote=True)}">
+           aria-label="{read_label} {escape(article["title"], quote=True)}">
           <div class="v2-blog-card-top">
             <span class="v2-blog-card-index">{index:02d}</span>
             <time datetime="{article["date"].isoformat()}">{format_date(article["date"])}</time>
           </div>
           <h3>{escape(article["title"])}</h3>
           <p>{escape(article["description"])}</p>
-          <span class="v2-blog-card-link">Läs mer <span aria-hidden="true">↗</span></span>
+          <span class="v2-blog-card-link">{read_more_label} <span aria-hidden="true">↗</span></span>
         </a>''')
 
     return feature, "\n".join(cards)
 
-def create_social_tags(title, description, canonical_url, relative, image_path):
+def create_social_tags(title, description, canonical_url, relative, image_path, language):
     """Create Open Graph and Twitter summary tags for one published URL."""
     image_path = image_path.lstrip("/")
     image_url = f"{SITE_URL}/{quote(image_path, safe='/')}"
     is_article = len(relative.parts) > 1 and relative.name != "index.html"
     og_type = "article" if is_article else "website"
     fields = [
-        ("property", "og:locale", "sv_SE"),
+        ("property", "og:locale", "en_GB" if language == "en" else "sv_SE"),
         ("property", "og:type", og_type),
         ("property", "og:site_name", SITE_NAME),
         ("property", "og:title", title),
@@ -281,7 +301,21 @@ def render_missing_social_tags(fields, existing_keys):
 
 
 
-def create_structured_data(title, description, canonical_url, relative, article_date, article_image):
+def article_category(relative):
+    """Identify article pages in both the Swedish and English site trees."""
+    if relative.name == "index.html" or relative.suffix != ".html":
+        return None
+    if len(relative.parts) == 2 and relative.parts[0] in ("blog", "kunskap"):
+        return relative.parts[0]
+    if len(relative.parts) == 3 and relative.parts[0] == "en":
+        if relative.parts[1] == "blog":
+            return "blog"
+        if relative.parts[1] == "knowledge":
+            return "kunskap"
+    return None
+
+
+def create_structured_data(title, description, canonical_url, relative, article_date, article_image, language):
     """Build JSON-LD from confirmed page metadata and article source markup."""
     homepage_url = f"{SITE_URL}/"
     organization_id = f"{homepage_url}#organization"
@@ -314,39 +348,38 @@ def create_structured_data(title, description, canonical_url, relative, article_
         "@id": webpage_id,
         "url": canonical_url,
         "name": title,
-        "inLanguage": "sv-SE",
+        "inLanguage": "en-GB" if language == "en" else "sv-SE",
         "isPartOf": {"@id": website_id},
     }
     if description:
         webpage["description"] = description
     graph.append(webpage)
 
-    if len(relative.parts) == 2 and relative.suffix == ".html":
-        category = relative.parts[0]
-        if category in ("blog", "kunskap") and relative.name != "index.html":
-            article_id = f"{canonical_url}#article"
-            webpage["mainEntity"] = {"@id": article_id}
-            headline = title.removesuffix(f" | {SITE_NAME}").strip()
-            article = {
-                "@type": "BlogPosting" if category == "blog" else "Article",
-                "@id": article_id,
-                "headline": headline,
-                "inLanguage": "sv-SE",
-                "mainEntityOfPage": {"@id": webpage_id},
-                "publisher": {"@id": organization_id},
-            }
-            if description:
-                article["description"] = description
-            article["author"] = {
-                "@type": "Person",
-                "name": ARTICLE_AUTHOR,
-                "url": ARTICLE_AUTHOR_URL,
-            }
-            if article_date:
-                article["datePublished"] = article_date
-            if article_image:
-                article["image"] = article_image
-            graph.append(article)
+    category = article_category(relative)
+    if category:
+        article_id = f"{canonical_url}#article"
+        webpage["mainEntity"] = {"@id": article_id}
+        headline = title.removesuffix(f" | {SITE_NAME}").strip()
+        article = {
+            "@type": "BlogPosting" if category == "blog" else "Article",
+            "@id": article_id,
+            "headline": headline,
+            "inLanguage": "en-GB" if language == "en" else "sv-SE",
+            "mainEntityOfPage": {"@id": webpage_id},
+            "publisher": {"@id": organization_id},
+        }
+        if description:
+            article["description"] = description
+        article["author"] = {
+            "@type": "Person",
+            "name": ARTICLE_AUTHOR,
+            "url": ARTICLE_AUTHOR_URL,
+        }
+        if article_date:
+            article["datePublished"] = article_date
+        if article_image:
+            article["image"] = article_image
+        graph.append(article)
 
     payload = json.dumps(
         {"@context": "https://schema.org", "@graph": graph},
@@ -360,7 +393,7 @@ def create_structured_data(title, description, canonical_url, relative, article_
                    .replace("&", "\\u0026"))
 
 
-def append_structured_data(document, title, description, canonical_url, relative, article_date, article_image):
+def append_structured_data(document, title, description, canonical_url, relative, article_date, article_image, language):
     """Insert one JSON-LD graph into <head> without duplicating legacy data."""
     head = re.search(r"<head\b[^>]*>.*?</head\s*>", document,
                      re.IGNORECASE | re.DOTALL)
@@ -372,19 +405,61 @@ def append_structured_data(document, title, description, canonical_url, relative
                  head.group(0), re.IGNORECASE):
         return document
 
-    payload = create_structured_data(title, description, canonical_url, relative, article_date, article_image)
+    payload = create_structured_data(title, description, canonical_url, relative, article_date, article_image, language)
     script = '  <script type="application/ld+json">\n' + payload + '\n  </script>'
     return re.sub(r"</head\s*>", lambda m: script + "\n" + m.group(0),
                   document, count=1, flags=re.IGNORECASE)
 
 
+LANGUAGE_PAGE_PAIRS = {
+    # Main pages
+    "index.html": "en/index.html",
+    "om.html": "en/about.html",
+    "kontakt.html": "en/contact.html",
+    "coaching.html": "en/coaching.html",
+    "samtalsstod.html": "en/supportive-conversations.html",
+    "bokatid.html": "en/booking.html",
+    "kunskap.html": "en/knowledge.html",
+    "spirituellt.html": "en/spirituality.html",
+    "spirituellt/mystiskalkemi.html": "en/spirituality/mystic-alchemy.html",
+
+    # Legal
+    "integritetspolicy.html": "en/privacy-policy.html",
+    "angerratt.html": "en/withdrawal.html",
+
+    # Knowledge
+    "kunskap/stress.html": "en/knowledge/stress.html",
+    "kunskap/depression.html": "en/knowledge/depression.html",
+    "kunskap/ångest.html": "en/knowledge/anxiety.html",
+    "kunskap/självkänsla.html": "en/knowledge/self-esteem.html",
+    "kunskap/utmattningssyndrom.html": "en/knowledge/exhaustion-syndrome.html",
+    "kunskap/kallterapi.html": "en/knowledge/cold-therapy.html",
+
+    # Haven Journal
+    "blog/index.html": "en/blog/index.html",
+    "blog/ledighet-och-aterhamtning.html": "en/blog/time-off-and-recovery.html",
+    "blog/naturens-betydelse.html": "en/blog/nature-and-wellbeing.html",
+    "blog/vanskaper-som-var-sjalvklara.html": "en/blog/friendships-through-life.html",
+    "blog/granser-utan-skuld.html": "en/blog/setting-boundaries-without-guilt.html",
+    "blog/slappa-kontrollen.html": "en/blog/letting-go-of-control.html",
+    "blog/narvaro-och-aterhamtning-i-vardagen.html": "en/blog/presence-and-recovery.html",
+    "blog/nervsystem-och-balans.html": "en/blog/nervous-system-and-balance.html",
+    "blog/somn-och-aterhamtning.html": "en/blog/sleep-and-recovery.html",
+    "blog/vanskap-och-enegi.html": "en/blog/friendship-and-energy.html",
+    "blog/fokus-i-vardagen.html": "en/blog/energy-and-focus.html",
+    "blog/stress-i-vardagen.html": "en/blog/stress-in-everyday-life.html",
+}
+
+
 def build_page(source, partials, layout):
     relative = source.relative_to(PAGES)
-    public_relative = (
-        Path("journal", *relative.parts[1:])
-        if relative.parts[0] == "blog"
-        else relative
-    )
+    language = "en" if relative.parts[0] == "en" else "sv"
+    if relative.parts[0] == "blog":
+        public_relative = Path("journal", *relative.parts[1:])
+    elif relative.parts[:2] == ("en", "blog"):
+        public_relative = Path("en", "journal", *relative.parts[2:])
+    else:
+        public_relative = relative
     destination = ROOT / public_relative
 
     # Canonical URLs use the public domain and preserve nested page paths.
@@ -409,8 +484,8 @@ def build_page(source, partials, layout):
     else:
         metadata, content = parse_page(source_text)
 
-        if relative == Path("blog/index.html"):
-            feature, cards = render_blog_sections()
+        if relative in (Path("blog/index.html"), Path("en/blog/index.html")):
+            feature, cards = render_blog_sections(language)
 
             sections = (
                 ("BLOG_FEATURE", feature),
@@ -436,7 +511,7 @@ def build_page(source, partials, layout):
 
                 if count != 1:
                     raise ValueError(
-                        f"Expected one {name} block in blog/index.html, found {count}"
+                        f"Expected one {name} block in {relative}, found {count}"
                     )
 
         page_title = metadata["title"]
@@ -456,7 +531,16 @@ def build_page(source, partials, layout):
             for style in styles
         )
 
-        result = layout
+        result = layout.replace("{{page_lang}}", language)
+        # Also support the current shared layout if its html lang is hard-coded.
+        if language == "en":
+            result = re.sub(
+                r"(<html\b[^>]*\blang\s*=\s*[\"\'])sv([\"\'])",
+                r"\1en\2",
+                result,
+                count=1,
+                flags=re.IGNORECASE,
+            )
 
         result = result.replace(
             "{{page_title}}",
@@ -471,8 +555,51 @@ def build_page(source, partials, layout):
 
     # Insert shared components.
     for name, fragment in partials.items():
+        if language == "en" and name in ("header", "footer"):
+            fragment = (PARTIALS / f"{name}-en.html").read_text(encoding="utf-8")
         placeholder = "{{" + name.replace("-", "_") + "}}"
         result = result.replace(placeholder, fragment)
+
+    # Generate the language switcher using the corresponding source page.
+    source_path = relative.as_posix()
+
+    if language == "sv":
+        counterpart = LANGUAGE_PAGE_PAIRS.get(source_path)
+    else:
+        counterpart = next(
+            (sv for sv, en in LANGUAGE_PAGE_PAIRS.items() if en == source_path),
+            None
+        )
+
+    if counterpart:
+        if counterpart.startswith("en/blog/"):
+            counterpart = "en/journal/" + counterpart[len("en/blog/"):]
+        elif counterpart.startswith("blog/"):
+            counterpart = "journal/" + counterpart[len("blog/"):]
+    else:
+        counterpart = "en/index.html" if language == "sv" else "index.html"
+
+    switch_url = escape(root_prefix + counterpart, quote=True)
+
+    if language == "sv":
+        language_switch = (
+            '<div class="v2-language-switch" role="group" aria-label="Språkval">'
+            '<span aria-current="page">SV</span>'
+            '<span aria-hidden="true">|</span>'
+            f'<a href="{switch_url}" lang="en" hreflang="en">EN</a>'
+            '</div>'
+        )
+    else:
+        language_switch = (
+            '<div class="v2-language-switch" role="group" aria-label="Language selection">'
+            f'<a href="{switch_url}" lang="sv" hreflang="sv">SV</a>'
+            '<span aria-hidden="true">|</span>'
+            '<span aria-current="page">EN</span>'
+            '</div>'
+        )
+
+    result = result.replace("{{language_switch}}", language_switch)
+
 
     # Canonical placeholder can occur in the layout, content, or partials.
     # Resolve it after all fragments have been assembled, for every page type.
@@ -486,7 +613,7 @@ def build_page(source, partials, layout):
 
     # Add social sharing tags. Existing tags in a standalone page are retained.
     social_fields = create_social_tags(
-        page_title, page_description, canonical_url, relative, image_path
+        page_title, page_description, canonical_url, relative, image_path, language
     )
     if "{{social_meta}}" in result:
         result = result.replace(
@@ -509,13 +636,13 @@ def build_page(source, partials, layout):
 
     # Read article dates and images from the original page source.
     article_date = article_image = None
-    if len(relative.parts) == 2 and relative.parts[0] in ("blog", "kunskap") and relative.name != "index.html":
+    if article_category(relative):
         article_date, article_image = article_media(source_text, canonical_url, root_prefix)
 
     # Add Schema.org JSON-LD to the document head.
     result = append_structured_data(
         result, page_title, page_description, canonical_url, relative,
-        article_date, article_image
+        article_date, article_image, language
     )
 
     # Mark the active navigation link.
@@ -558,12 +685,12 @@ def build_page(source, partials, layout):
     destination.write_text(result, encoding="utf-8")
 
     # Keep previously shared /blog/ links working after the move to /journal/.
-    if relative.parts[0] == "blog":
+    if relative.parts[0] == "blog" or relative.parts[:2] == ("en", "blog"):
         old_destination = ROOT / relative
         redirect_url = f"../journal/{'' if relative.name == 'index.html' else quote(relative.name)}"
         redirect_html = (
             '<!DOCTYPE html>\n'
-            '<html lang="sv">\n'
+            f'<html lang="{language}">\n'
             '<head>\n'
             '  <meta charset="utf-8">\n'
             '  <meta name="robots" content="noindex">\n'
@@ -572,7 +699,7 @@ def build_page(source, partials, layout):
             '  <title>Haven Journal | Haven Nordic Health</title>\n'
             '</head>\n'
             '<body>\n'
-            f'  <p>Sidan har flyttat till <a href="{escape(redirect_url, quote=True)}">Haven Journal</a>.</p>\n'
+            f'  <p>{"The page has moved to" if language == "en" else "Sidan har flyttat till"} <a href="{escape(redirect_url, quote=True)}">Haven Journal</a>.</p>\n'
             '</body>\n'
             '</html>\n'
         )
